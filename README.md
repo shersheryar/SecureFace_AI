@@ -11,9 +11,9 @@ SecureFace AI is a research-grade Streamlit application that combines face recog
 
 ## Project Structure
 - `app.py` — main dashboard and navigation
-- `pages/1__Enrollment.py` — capture embeddings and register users
-- `pages/2__Live_Scanner.py` — real-time verification with liveness
-- `pages/3__Analytics.py` — usage and spoof-attempt analytics
+- `pages/Enrollment.py` — capture embeddings and register users
+- `pages/Live_Scanner.py` — real-time verification with liveness
+- `pages/Analytics.py` — usage and spoof-attempt analytics
 - `utils/ai_engine.py` — InsightFace wrapper for detection/embeddings
 - `utils/liveness.py` — active pose challenge + rPPG liveness pipeline
 - `utils/database.py` — SQLite metadata DB and ChromaDB vector store helpers

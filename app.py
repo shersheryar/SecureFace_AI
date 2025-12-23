@@ -584,13 +584,13 @@ with col2:
     """, unsafe_allow_html=True)
     
     if st.button(" Enroll New User", use_container_width=True):
-        st.switch_page("pages/1__Enrollment.py")
+        st.switch_page("pages/Enrollment.py")
     
     if st.button(" Open Live Scanner", use_container_width=True):
-        st.switch_page("pages/2__Live_Scanner.py")
+        st.switch_page("pages/Live_Scanner.py")
     
     if st.button(" View Analytics", use_container_width=True):
-        st.switch_page("pages/3__Analytics.py")
+        st.switch_page("pages/Analytics.py")
     
     st.markdown("</div>", unsafe_allow_html=True)
     

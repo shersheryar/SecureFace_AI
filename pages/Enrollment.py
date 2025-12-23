@@ -506,7 +506,7 @@ elif st.session_state.enrollment_step == 3:
                 st.rerun()
         with col2:
             if st.button(" Go to Live Scanner", use_container_width=True):
-                st.switch_page("pages/2__Live_Scanner.py")
+                st.switch_page("pages/Live_Scanner.py")
     
     else:
         col1, col2 = st.columns(2)
