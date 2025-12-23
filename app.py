@@ -17,7 +17,7 @@ import time
 # Page configuration - MUST be first Streamlit command
 st.set_page_config(
     page_title="SecureFace AI | Command Center",
-    page_icon="🔐",
+    page_icon="",
     layout="wide",
     initial_sidebar_state="expanded"
 )
@@ -361,7 +361,7 @@ def get_recent_activity():
 with st.sidebar:
     st.markdown("""
     <div style="text-align: center; padding: 20px 0;">
-        <h1 style="font-size: 1.5rem; margin: 0;">🔐 SECUREFACE</h1>
+        <h1 style="font-size: 1.5rem; margin: 0;"> SECUREFACE</h1>
         <p style="color: #00f5ff; font-size: 0.75rem; margin: 5px 0;">BIOMETRIC COMMAND CENTER</p>
     </div>
     """, unsafe_allow_html=True)
@@ -399,7 +399,7 @@ with st.sidebar:
     st.divider()
     
     # Quick Stats
-    st.markdown("### 📊 Quick Stats")
+    st.markdown("###  Quick Stats")
     col1, col2 = st.columns(2)
     with col1:
         st.metric("Users", status['total_users'])
@@ -412,7 +412,7 @@ with st.sidebar:
     st.markdown("""
     <div style="padding: 15px; background: rgba(0, 245, 255, 0.05); 
                 border-radius: 8px; border: 1px solid rgba(0, 245, 255, 0.2);">
-        <p style="color: #00f5ff; font-size: 0.8rem; margin: 0;">💡 Navigation</p>
+        <p style="color: #00f5ff; font-size: 0.8rem; margin: 0;"> Navigation</p>
         <p style="color: #8b949e; font-size: 0.75rem; margin: 5px 0 0 0;">
             Use the sidebar pages to access Enrollment, Live Scanner, and Analytics.
         </p>
@@ -428,7 +428,7 @@ with st.sidebar:
 st.markdown("""
 <div style="text-align: center; padding: 30px 0;">
     <h1 style="font-size: 2.5rem; letter-spacing: 4px; margin-bottom: 10px;">
-        🔐 SECUREFACE AI
+         SECUREFACE AI
     </h1>
     <p style="color: #8b949e; font-size: 1rem; letter-spacing: 2px;">
         MULTI-MODAL BIOMETRIC ACCESS CONTROL SYSTEM
@@ -442,7 +442,7 @@ st.markdown("""
 st.divider()
 
 # Main Metrics Row
-st.markdown("### 📈 System Overview")
+st.markdown("###  System Overview")
 
 col1, col2, col3, col4 = st.columns(4)
 
@@ -483,14 +483,14 @@ with col4:
 st.divider()
 
 # Feature Cards
-st.markdown("### 🛡️ System Capabilities")
+st.markdown("###  System Capabilities")
 
 col1, col2, col3 = st.columns(3)
 
 with col1:
     st.markdown("""
     <div class="css-card">
-        <h3 style="color: #00f5ff; margin-bottom: 15px;">👁️ Face Recognition</h3>
+        <h3 style="color: #00f5ff; margin-bottom: 15px;"> Face Recognition</h3>
         <p style="color: #8b949e; font-size: 0.85rem; line-height: 1.6;">
             Powered by <strong style="color: #00ff88;">InsightFace Buffalo_L</strong> model 
             with ArcFace embeddings for 99.8%+ accuracy on LFW benchmark.
@@ -506,7 +506,7 @@ with col1:
 with col2:
     st.markdown("""
     <div class="css-card">
-        <h3 style="color: #00ff88; margin-bottom: 15px;">🔄 Active Liveness</h3>
+        <h3 style="color: #00ff88; margin-bottom: 15px;"> Active Liveness</h3>
         <p style="color: #8b949e; font-size: 0.85rem; line-height: 1.6;">
             <strong style="color: #00f5ff;">Pose Challenge State Machine</strong> ensures 
             real-time human presence with head movement verification.
@@ -522,7 +522,7 @@ with col2:
 with col3:
     st.markdown("""
     <div class="css-card">
-        <h3 style="color: #9945ff; margin-bottom: 15px;">💓 rPPG Pulse Analysis</h3>
+        <h3 style="color: #9945ff; margin-bottom: 15px;"> rPPG Pulse Analysis</h3>
         <p style="color: #8b949e; font-size: 0.85rem; line-height: 1.6;">
             <strong style="color: #ff8800;">Remote Photoplethysmography</strong> extracts 
             pulse signals from facial skin for passive liveness verification.
@@ -541,7 +541,7 @@ st.divider()
 col1, col2 = st.columns([2, 1])
 
 with col1:
-    st.markdown("### 📋 Recent Access Activity")
+    st.markdown("###  Recent Access Activity")
     
     activity = get_recent_activity()
     
@@ -583,14 +583,14 @@ with col2:
     <div style="display: flex; flex-direction: column; gap: 10px;">
     """, unsafe_allow_html=True)
     
-    if st.button("👤 Enroll New User", use_container_width=True):
-        st.switch_page("pages/1_👤_Enrollment.py")
+    if st.button(" Enroll New User", use_container_width=True):
+        st.switch_page("pages/1__Enrollment.py")
     
-    if st.button("📹 Open Live Scanner", use_container_width=True):
-        st.switch_page("pages/2_📹_Live_Scanner.py")
+    if st.button(" Open Live Scanner", use_container_width=True):
+        st.switch_page("pages/2__Live_Scanner.py")
     
-    if st.button("📊 View Analytics", use_container_width=True):
-        st.switch_page("pages/3_📊_Analytics.py")
+    if st.button(" View Analytics", use_container_width=True):
+        st.switch_page("pages/3__Analytics.py")
     
     st.markdown("</div>", unsafe_allow_html=True)
     
@@ -616,12 +616,12 @@ st.markdown("### 🔧 Technology Stack")
 tech_cols = st.columns(6)
 
 tech_items = [
-    ("🧠", "InsightFace", "Face Recognition"),
-    ("🎯", "RetinaFace", "Detection"),
-    ("📊", "ArcFace", "Embeddings"),
-    ("🗄️", "ChromaDB", "Vector Store"),
-    ("💾", "SQLite", "Metadata"),
-    ("🌊", "Streamlit", "Frontend")
+    ("", "InsightFace", "Face Recognition"),
+    ("", "RetinaFace", "Detection"),
+    ("", "ArcFace", "Embeddings"),
+    ("", "ChromaDB", "Vector Store"),
+    ("", "SQLite", "Metadata"),
+    ("", "Streamlit", "Frontend")
 ]
 
 for col, (icon, name, desc) in zip(tech_cols, tech_items):

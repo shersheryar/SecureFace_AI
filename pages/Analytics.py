@@ -16,7 +16,7 @@ from typing import List, Dict, Any
 # Page configuration
 st.set_page_config(
     page_title="Analytics | SecureFace AI",
-    page_icon="📊",
+    page_icon="",
     layout="wide"
 )
 
@@ -191,7 +191,7 @@ def get_stats_summary(days: int = 7) -> Dict[str, Any]:
 
 st.markdown("""
 <div style="text-align: center; padding: 20px 0;">
-    <h1 style="font-size: 2rem; letter-spacing: 3px;">📊 ANALYTICS DASHBOARD</h1>
+    <h1 style="font-size: 2rem; letter-spacing: 3px;"> ANALYTICS DASHBOARD</h1>
     <p style="color: #8b949e; font-size: 0.9rem;">
         Access logs, statistics, and system insights
     </p>
@@ -234,7 +234,7 @@ st.markdown("<br>", unsafe_allow_html=True)
 # Key Metrics
 # ============================================
 
-st.markdown("### 📈 Key Metrics")
+st.markdown("###  Key Metrics")
 
 stats = get_stats_summary(days)
 
@@ -301,7 +301,7 @@ st.divider()
 # Charts Section
 # ============================================
 
-st.markdown("### 📉 Access Trends")
+st.markdown("###  Access Trends")
 
 # Load data
 df = get_access_logs(days=days, limit=500)
@@ -382,7 +382,7 @@ st.divider()
 # Access Logs Table
 # ============================================
 
-st.markdown("### 📋 Recent Access Logs")
+st.markdown("###  Recent Access Logs")
 
 if not df.empty:
     # Display options
@@ -425,7 +425,7 @@ if not df.empty:
         # Export button
         csv = filtered_df.to_csv(index=False)
         st.download_button(
-            label="📥 Export to CSV",
+            label=" Export to CSV",
             data=csv,
             file_name=f"access_logs_{datetime.now().strftime('%Y%m%d')}.csv",
             mime="text/csv"
@@ -442,7 +442,7 @@ st.divider()
 # User Analytics
 # ============================================
 
-st.markdown("### 👥 Registered Users")
+st.markdown("###  Registered Users")
 
 users = get_user_list()
 
@@ -469,7 +469,7 @@ if users:
         st.markdown("""
         <div style="background: rgba(0,0,0,0.2); padding: 20px; border-radius: 12px; 
                     border: 1px solid #2d3748;">
-            <h4 style="color: #00f5ff; margin-bottom: 15px;">📊 User Stats</h4>
+            <h4 style="color: #00f5ff; margin-bottom: 15px;"> User Stats</h4>
         """, unsafe_allow_html=True)
         
         st.metric("Total Registered", len(users))
@@ -505,7 +505,7 @@ st.divider()
 # Pulse Data Visualization
 # ============================================
 
-st.markdown("### 💓 rPPG Pulse Analytics")
+st.markdown("###  rPPG Pulse Analytics")
 
 st.markdown("""
 <div style="background: rgba(153, 69, 255, 0.1); padding: 20px; border-radius: 12px; 
@@ -627,7 +627,7 @@ with col3:
 with st.sidebar:
     st.markdown("""
     <div style="text-align: center; padding: 20px 0;">
-        <h2 style="color: #00f5ff; font-size: 1.2rem;">📊 ANALYTICS</h2>
+        <h2 style="color: #00f5ff; font-size: 1.2rem;"> ANALYTICS</h2>
     </div>
     """, unsafe_allow_html=True)
     
@@ -635,7 +635,7 @@ with st.sidebar:
     
     st.markdown("### Quick Actions")
     
-    if st.button("🔄 Refresh Data", use_container_width=True):
+    if st.button(" Refresh Data", use_container_width=True):
         st.cache_data.clear()
         st.rerun()
     
@@ -644,14 +644,14 @@ with st.sidebar:
     if not all_logs_df.empty:
         csv_data = all_logs_df.to_csv(index=False)
         st.download_button(
-            label="📥 Export All Logs",
+            label=" Export All Logs",
             data=csv_data,
             file_name=f"all_access_logs_{datetime.now().strftime('%Y%m%d')}.csv",
             mime="text/csv",
             use_container_width=True
         )
     else:
-        st.button("📥 Export All Logs", use_container_width=True, disabled=True, help="No logs to export")
+        st.button(" Export All Logs", use_container_width=True, disabled=True, help="No logs to export")
     
     st.divider()
     

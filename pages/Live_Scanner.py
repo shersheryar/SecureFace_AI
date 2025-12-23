@@ -26,7 +26,7 @@ logging.getLogger('asyncio').setLevel(logging.WARNING)
 # Page configuration
 st.set_page_config(
     page_title="Live Scanner | SecureFace AI",
-    page_icon="📹",
+    page_icon="",
     layout="wide"
 )
 
@@ -166,6 +166,13 @@ if 'video_data' not in st.session_state:
 # Shared control flags for WebRTC processor
 if 'webrtc_liveness_trigger' not in st.session_state:
     st.session_state.webrtc_liveness_trigger = False
+
+# Step-by-step liveness for Camera Capture mode
+if 'liveness_step' not in st.session_state:
+    st.session_state.liveness_step = 0  # 0=not started, 1=center, 2=left, 3=right, 4=complete
+
+if 'liveness_captures' not in st.session_state:
+    st.session_state.liveness_captures = {'center': False, 'left': False, 'right': False}
 
 # ============================================
 # Cached Resources
@@ -560,7 +567,8 @@ class SecureFaceVideoProcessor:
         # Draw forehead ROI if available
         if self.rppg_extractor and self.rppg_extractor.get_forehead_roi():
             roi = self.rppg_extractor.get_forehead_roi()
-            cv2.rectangle(frame, (roi[0], roi[1]), (roi[2], roi[3]), (0, 255, 255), 1)
+            if roi is not None and len(roi) >= 4:
+                cv2.rectangle(frame, (roi[0], roi[1]), (roi[2], roi[3]), (0, 255, 255), 1)
         
         return frame
     
@@ -605,7 +613,7 @@ def process_camera_frame(frame: np.ndarray, processor: SecureFaceVideoProcessor)
 
 st.markdown("""
 <div style="text-align: center; padding: 20px 0;">
-    <h1 style="font-size: 2rem; letter-spacing: 3px;">📹 LIVE SCANNER</h1>
+    <h1 style="font-size: 2rem; letter-spacing: 3px;"> LIVE SCANNER</h1>
     <p style="color: #8b949e; font-size: 0.9rem;">
         Real-time face recognition with liveness verification
     </p>
@@ -623,19 +631,40 @@ col1, col2 = st.columns([2, 1])
 with col1:
     st.markdown("### 🎥 Live Feed")
     
-    # Scanner mode selection - default to Camera Capture (more reliable)
+    # Scanner mode selection
     scanner_mode = st.radio(
         "Scanner Mode",
-        ["Camera Capture (Recommended)", "WebRTC Stream (Beta)"],
+        ["Camera Capture", "WebRTC Stream"],
         horizontal=True,
-        index=0,  # Default to Camera Capture
-        help="Camera Capture is recommended for reliability. WebRTC provides real-time streaming but may have connection issues."
+        index=0
     )
     
     # Normalize mode name
     is_camera_mode = "Camera Capture" in scanner_mode
     
     if is_camera_mode:
+        # Show liveness instruction if active
+        if st.session_state.liveness_started and st.session_state.liveness_step > 0:
+            step_instructions = {
+                1: ("Look STRAIGHT at the camera", "#00f5ff", "CENTER"),
+                2: ("Turn your head LEFT", "#ff8800", "LEFT"),
+                3: ("Turn your head RIGHT", "#ff8800", "RIGHT"),
+                4: ("Liveness COMPLETE!", "#00ff88", "SUCCESS")
+            }
+            instruction, color, step_name = step_instructions.get(st.session_state.liveness_step, ("", "#8b949e", ""))
+            
+            st.markdown(f"""
+            <div style="background: rgba(0, 0, 0, 0.4); padding: 20px; border-radius: 12px; 
+                        border: 2px solid {color}; margin-bottom: 15px; text-align: center;">
+                <p style="color: {color}; font-size: 1.5rem; margin: 0; font-weight: bold; font-family: 'Orbitron', sans-serif;">
+                    Step {st.session_state.liveness_step}/3: {step_name}
+                </p>
+                <p style="color: #e4e6eb; font-size: 1.1rem; margin: 10px 0 0 0;">
+                    {instruction}
+                </p>
+            </div>
+            """, unsafe_allow_html=True)
+        
         # Simple camera capture mode
         st.markdown("""
         <div style="background: rgba(0, 0, 0, 0.2); padding: 15px; border-radius: 12px; 
@@ -644,7 +673,7 @@ with col1:
         
         camera_image = st.camera_input(
             "Position your face in the camera",
-            key="live_scanner_camera"
+            key=f"live_scanner_camera_{st.session_state.liveness_step}"
         )
         
         st.markdown("</div>", unsafe_allow_html=True)
@@ -657,10 +686,6 @@ with col1:
             # Initialize processor
             processor = SecureFaceVideoProcessor()
             
-            # Check if liveness should be active
-            if st.session_state.liveness_started:
-                processor.start_liveness()
-            
             # Process frame
             with st.spinner("Processing..."):
                 processed_frame = process_camera_frame(frame, processor)
@@ -672,81 +697,174 @@ with col1:
                 use_container_width=True
             )
             
+            # Check liveness step if active
+            if st.session_state.liveness_started and st.session_state.liveness_step > 0 and st.session_state.liveness_step < 4:
+                if processor.last_detection:
+                    pitch, yaw, roll = processor.last_detection.pose
+                    
+                    # Verify pose for current step
+                    step_passed = False
+                    if st.session_state.liveness_step == 1:  # CENTER
+                        if abs(yaw) < 15:
+                            step_passed = True
+                            st.success("CENTER verified - Now look LEFT")
+                    elif st.session_state.liveness_step == 2:  # LEFT
+                        if yaw > 20:
+                            step_passed = True
+                            st.success("LEFT verified - Now look RIGHT")
+                    elif st.session_state.liveness_step == 3:  # RIGHT
+                        if yaw < -20:
+                            step_passed = True
+                            st.session_state.liveness_step = 4  # Complete
+                            st.session_state.video_data['liveness_complete'] = True
+                            st.success("LIVENESS CHECK COMPLETE!")
+                    
+                    if step_passed and st.session_state.liveness_step < 4:
+                        st.session_state.liveness_step += 1
+                        st.rerun()
+                    elif not step_passed:
+                        st.warning("Pose not correct - Try again")
+            
             # Update state from processor
             if processor.recognized_user:
                 st.session_state.recognized_user = processor.recognized_user
                 st.session_state.recognition_confidence = processor.confidence
-    
-    else:
-        # WebRTC mode (Beta)
-        st.warning("⚠️ WebRTC mode is experimental. If the stream doesn't start, switch to **Camera Capture** mode.")
-        
-        try:
-            from streamlit_webrtc import webrtc_streamer, VideoProcessorBase, RTCConfiguration
-            
-            st.markdown("""
-            <div style="background: rgba(0, 0, 0, 0.2); padding: 15px; border-radius: 12px; 
-                        border: 1px solid #2d3748;">
-            """, unsafe_allow_html=True)
-            
-            # RTC Configuration
-            rtc_config = RTCConfiguration({
-                "iceServers": [{"urls": ["stun:stun.l.google.com:19302"]}]
-            })
-            
-            # Create video processor factory
-            def video_processor_factory():
-                processor = SecureFaceVideoProcessor()
-                # Safe access to session state (may not be initialized in worker thread)
-                if getattr(st.session_state, 'liveness_started', False):
-                    processor.start_liveness()
-                return processor
-            
-            # WebRTC streamer
-            ctx = webrtc_streamer(
-                key="secureface-scanner",
-                video_processor_factory=video_processor_factory,
-                rtc_configuration=rtc_config,
-                media_stream_constraints={
-                    "video": {"width": 640, "height": 480},
-                    "audio": False
-                },
-                async_processing=True
-            )
-            
-            st.markdown("</div>", unsafe_allow_html=True)
-            
-            # Show liveness status when active
-            if st.session_state.liveness_started or st.session_state.webrtc_liveness_trigger:
-                current_state = st.session_state.video_data.get('current_state', 'IDLE')
-                instruction = st.session_state.video_data.get('instruction', 'Follow the prompts')
                 
-                state_color = {
-                    'IDLE': '#8b949e', 'CENTER': '#00f5ff', 'LOOK_LEFT': '#ff8800',
-                    'LOOK_RIGHT': '#ff8800', 'SUCCESS': '#00ff88', 'FAILED': '#ff3366', 'TIMEOUT': '#ff3366'
-                }.get(current_state, '#8b949e')
+                # Determine if liveness passed
+                liveness_passed = st.session_state.liveness_step >= 4 or st.session_state.video_data.get('liveness_complete', False)
                 
+                # Show ACCESS GRANTED banner
                 st.markdown(f"""
-                <div style="background: rgba(0, 0, 0, 0.3); padding: 15px; border-radius: 8px; 
-                            margin-top: 10px; text-align: center; border: 1px solid {state_color};">
-                    <p style="color: {state_color}; font-size: 1.2rem; margin: 0; font-weight: bold;">
-                        {current_state}
+                <div style="background: linear-gradient(145deg, #00ff88, #00cc6a); padding: 20px; 
+                            border-radius: 12px; text-align: center; margin: 15px 0;
+                            box-shadow: 0 0 30px rgba(0, 255, 136, 0.4);">
+                    <h2 style="color: #000; margin: 0; font-family: 'Orbitron', sans-serif; letter-spacing: 3px;">
+                        ACCESS GRANTED
+                    </h2>
+                    <p style="color: #000; margin: 10px 0 0 0; font-size: 1.2rem;">
+                        Welcome, <strong>{processor.recognized_user}</strong>
                     </p>
-                    <p style="color: #e4e6eb; font-size: 0.9rem; margin: 5px 0 0 0;">
-                        {instruction}
+                    <p style="color: #333; margin: 5px 0 0 0; font-size: 0.9rem;">
+                        Confidence: {processor.confidence:.1%} | Liveness: {'PASSED' if liveness_passed else 'Not checked'}
                     </p>
                 </div>
                 """, unsafe_allow_html=True)
+                
+                # Auto-log access if not already logged this session
+                if not st.session_state.access_granted:
+                    try:
+                        from utils.database import get_metadata_database
+                        db = get_metadata_database()
+                        db.log_access(
+                            event_type='entry',
+                            user_name=processor.recognized_user,
+                            confidence=processor.confidence,
+                            liveness_passed=liveness_passed,
+                            pulse_bpm=st.session_state.video_data.get('bpm')
+                        )
+                        st.session_state.access_granted = True
+                        st.success("Access logged")
+                    except Exception:
+                        pass  # Silent fail for auto-log
+            else:
+                # Show UNKNOWN FACE for unrecognized face
+                st.markdown("""
+                <div style="background: linear-gradient(145deg, #ff8800, #cc6600); padding: 20px; 
+                            border-radius: 12px; text-align: center; margin: 15px 0;
+                            box-shadow: 0 0 30px rgba(255, 136, 0, 0.4);">
+                    <h2 style="color: #fff; margin: 0; font-family: 'Orbitron', sans-serif; letter-spacing: 3px;">
+                        UNKNOWN FACE
+                    </h2>
+                    <p style="color: #fff; margin: 10px 0 0 0; font-size: 0.9rem;">
+                        Face not enrolled - Please enroll first
+                    </p>
+                </div>
+                """, unsafe_allow_html=True)
+    
+    else:
+        # WebRTC mode (Beta)
+        
+        try:
+            from streamlit_webrtc import webrtc_streamer, VideoProcessorBase, RTCConfiguration
+            import av
             
-            if ctx.video_processor:
-                # Get state from processor
-                if hasattr(ctx.video_processor, 'recognized_user'):
-                    st.session_state.recognized_user = ctx.video_processor.recognized_user
-                    st.session_state.recognition_confidence = ctx.video_processor.confidence
+            # Simple lightweight video processor
+            class SimpleVideoProcessor(VideoProcessorBase):
+                def __init__(self):
+                    self.frame_count = 0
+                    self.face_engine = None
+                    self.last_user = None
+                    self.last_confidence = 0.0
+                    self._init_done = False
+                
+                def _lazy_init(self):
+                    """Initialize AI only on first frame."""
+                    if self._init_done:
+                        return
+                    try:
+                        from utils.ai_engine import FaceRecognitionEngine
+                        self.face_engine = FaceRecognitionEngine(model_name='buffalo_l', ctx_id=0)
+                        self.face_engine.initialize()
+                        self._init_done = True
+                    except Exception as e:
+                        logging.error(f"WebRTC AI init failed: {e}")
+                        self._init_done = True
+                
+                def recv(self, frame):
+                    img = frame.to_ndarray(format="bgr24")
+                    self.frame_count += 1
+                    
+                    # Only process every 5th frame
+                    if self.frame_count % 5 == 0:
+                        self._lazy_init()
+                        
+                        if self.face_engine:
+                            try:
+                                detections = self.face_engine.detect_faces(img)
+                                if detections:
+                                    det = detections[0]
+                                    x1, y1, x2, y2 = [int(v) for v in det.bbox]
+                                    cv2.rectangle(img, (x1, y1), (x2, y2), (0, 245, 255), 2)
+                                    
+                                    from utils.database import verify_user
+                                    user_id, confidence, name = verify_user(det.embedding, threshold=0.5)
+                                    
+                                    if name:
+                                        self.last_user = name
+                                        self.last_confidence = confidence
+                                        cv2.putText(img, f"{name} ({confidence:.0%})", 
+                                                  (x1, y1-10), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 136), 2)
+                                        cv2.putText(img, "ACCESS GRANTED", 
+                                                  (x1, y2+25), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 136), 2)
+                                    else:
+                                        cv2.putText(img, "Unknown", 
+                                                  (x1, y1-10), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 165, 255), 2)
+                            except Exception as e:
+                                logging.debug(f"Frame error: {e}")
+                    
+                    return av.VideoFrame.from_ndarray(img, format="bgr24")
+            
+            # RTC Configuration
+            rtc_config = RTCConfiguration({
+                "iceServers": [
+                    {"urls": ["stun:stun.l.google.com:19302"]},
+                    {"urls": ["stun:stun1.l.google.com:19302"]}
+                ]
+            })
+            
+            ctx = webrtc_streamer(
+                key="secureface-scanner",
+                video_processor_factory=SimpleVideoProcessor,
+                rtc_configuration=rtc_config,
+                media_stream_constraints={"video": True, "audio": False},
+                async_processing=True
+            )
+            
+            if ctx.state.playing:
+                st.success("Stream active")
                 
         except ImportError:
-            st.warning("streamlit-webrtc not available. Using camera capture mode.")
-            st.info("Install with: `pip install streamlit-webrtc`")
+            st.error("WebRTC not available")
     
     # Control buttons
     st.markdown("<br>", unsafe_allow_html=True)
@@ -754,17 +872,20 @@ with col1:
     btn_col1, btn_col2, btn_col3 = st.columns(3)
     
     with btn_col1:
-        if st.button("🔄 Start Liveness Check", use_container_width=True):
+        if st.button("Start Liveness Check", use_container_width=True):
             st.session_state.liveness_started = True
+            st.session_state.liveness_step = 1  # Start at step 1 (CENTER)
             st.session_state.liveness_state = 'CENTER'
             st.session_state.webrtc_liveness_trigger = True  # Trigger for WebRTC mode
             st.session_state.video_data['liveness_complete'] = False
             st.session_state.video_data['current_state'] = 'CENTER'
+            st.session_state.access_granted = False  # Reset access log flag
             st.rerun()
     
     with btn_col2:
-        if st.button("⏹️ Reset Scanner", use_container_width=True):
+        if st.button("Reset Scanner", use_container_width=True):
             st.session_state.liveness_started = False
+            st.session_state.liveness_step = 0
             st.session_state.liveness_state = 'IDLE'
             st.session_state.recognized_user = None
             st.session_state.recognition_confidence = 0.0
@@ -781,7 +902,7 @@ with col1:
     liveness_passed = st.session_state.liveness_state == 'SUCCESS' or st.session_state.video_data.get('liveness_complete', False)
     
     with btn_col3:
-        if st.button("📋 Log Access", use_container_width=True, 
+        if st.button("Log Access", use_container_width=True, 
                     disabled=not recognized_user):
             if recognized_user:
                 try:
@@ -794,14 +915,14 @@ with col1:
                         liveness_passed=liveness_passed,
                         pulse_bpm=st.session_state.video_data.get('bpm') or st.session_state.pulse_bpm
                     )
-                    st.success(f"✓ Access logged for {recognized_user}")
+                    st.success("Access logged")
                     st.session_state.access_granted = True
                 except Exception as e:
                     st.error(f"Failed to log access: {e}")
 
 with col2:
     # Status Panel
-    st.markdown("### 📊 Status Panel")
+    st.markdown("###  Status Panel")
     
     # Get display values from either source
     display_user = st.session_state.recognized_user or st.session_state.video_data.get('user_name')
@@ -811,7 +932,7 @@ with col2:
     st.markdown("""
     <div style="background: rgba(0, 0, 0, 0.2); padding: 15px; border-radius: 12px; 
                 border: 1px solid #2d3748; margin-bottom: 15px;">
-        <h4 style="color: #00f5ff; margin-bottom: 10px;">👤 Recognition</h4>
+        <h4 style="color: #00f5ff; margin-bottom: 10px;"> Recognition</h4>
     """, unsafe_allow_html=True)
     
     if display_user:
@@ -840,7 +961,7 @@ with col2:
     st.markdown("""
     <div style="background: rgba(0, 0, 0, 0.2); padding: 15px; border-radius: 12px; 
                 border: 1px solid #2d3748; margin-bottom: 15px;">
-        <h4 style="color: #00ff88; margin-bottom: 10px;">🔄 Liveness Check</h4>
+        <h4 style="color: #00ff88; margin-bottom: 10px;"> Liveness Check</h4>
     """, unsafe_allow_html=True)
     
     liveness_state = st.session_state.video_data.get('current_state', 'IDLE')
@@ -875,11 +996,13 @@ with col2:
     st.markdown("""
     <div style="background: rgba(0, 0, 0, 0.2); padding: 15px; border-radius: 12px; 
                 border: 1px solid #2d3748; margin-bottom: 15px;">
-        <h4 style="color: #9945ff; margin-bottom: 10px;">💓 rPPG Pulse</h4>
+        <h4 style="color: #9945ff; margin-bottom: 10px;">rPPG Pulse</h4>
     """, unsafe_allow_html=True)
     
     bpm = st.session_state.video_data.get('bpm')
-    if bpm:
+    pulse_frames = len(st.session_state.video_data.get('pulse_signal', []))
+    
+    if bpm and bpm > 0:
         st.markdown(f"""
         <div style="text-align: center;">
             <p style="font-size: 2rem; color: #ff3366; margin: 0; font-family: 'Orbitron', sans-serif;">
@@ -887,10 +1010,20 @@ with col2:
             </p>
         </div>
         """, unsafe_allow_html=True)
+    elif pulse_frames > 0:
+        progress = min(100, (pulse_frames / 60) * 100)
+        st.markdown(f"""
+        <div style="text-align: center;">
+            <p style="color: #8b949e; margin: 0;">Collecting: {pulse_frames}/60 frames</p>
+            <div style="background: #2d3748; height: 4px; border-radius: 2px; margin-top: 8px;">
+                <div style="background: #9945ff; height: 100%; width: {progress}%; border-radius: 2px;"></div>
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
     else:
         st.markdown("""
         <div style="text-align: center;">
-            <p style="color: #8b949e; margin: 0;">Analyzing...</p>
+            <p style="color: #8b949e; margin: 0; font-size: 0.85rem;">--</p>
         </div>
         """, unsafe_allow_html=True)
     
@@ -900,7 +1033,7 @@ with col2:
     st.markdown("""
     <div style="background: rgba(0, 0, 0, 0.2); padding: 15px; border-radius: 12px; 
                 border: 1px solid #2d3748;">
-        <h4 style="color: #00f5ff; margin-bottom: 10px;">📈 Today's Stats</h4>
+        <h4 style="color: #00f5ff; margin-bottom: 10px;"> Today's Stats</h4>
     """, unsafe_allow_html=True)
     
     try:
@@ -923,10 +1056,12 @@ with col2:
     st.markdown("""
     <div style="background: rgba(0, 0, 0, 0.2); padding: 15px; border-radius: 12px; 
                 border: 1px solid #2d3748; margin-top: 15px;">
-        <h4 style="color: #00ff88; margin-bottom: 10px;">📋 Recent Logs</h4>
+        <h4 style="color: #00ff88; margin-bottom: 10px;"> Recent Logs</h4>
     """, unsafe_allow_html=True)
     
     try:
+        from utils.database import get_metadata_database
+        db = get_metadata_database()
         recent_logs = db.get_access_logs(limit=5)
         if recent_logs:
             for log in recent_logs[:3]:
@@ -955,7 +1090,7 @@ st.divider()
 # Live Pulse Wave Chart
 # ============================================
 
-st.markdown("### 💓 Live rPPG Pulse Wave")
+st.markdown("###  Live rPPG Pulse Wave")
 
 pulse_container = st.empty()
 
@@ -991,7 +1126,7 @@ else:
 with st.sidebar:
     st.markdown("""
     <div style="text-align: center; padding: 20px 0;">
-        <h2 style="color: #00f5ff; font-size: 1.2rem;">📹 SCANNER</h2>
+        <h2 style="color: #00f5ff; font-size: 1.2rem;"> SCANNER</h2>
     </div>
     """, unsafe_allow_html=True)
     

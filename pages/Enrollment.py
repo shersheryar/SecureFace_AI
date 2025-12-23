@@ -18,7 +18,7 @@ import logging
 # Page configuration
 st.set_page_config(
     page_title="Enrollment | SecureFace AI",
-    page_icon="👤",
+    page_icon="",
     layout="wide"
 )
 
@@ -210,7 +210,7 @@ def reset_enrollment():
 
 st.markdown("""
 <div style="text-align: center; padding: 20px 0;">
-    <h1 style="font-size: 2rem; letter-spacing: 3px;">👤 USER ENROLLMENT</h1>
+    <h1 style="font-size: 2rem; letter-spacing: 3px;"> USER ENROLLMENT</h1>
     <p style="color: #8b949e; font-size: 0.9rem;">
         Register new users with multi-angle face capture
     </p>
@@ -220,7 +220,7 @@ st.markdown("""
 st.divider()
 
 # Progress indicator
-step_labels = ["📝 User Info", "📸 Face Capture", "✓ Confirmation"]
+step_labels = [" User Info", " Face Capture", "✓ Confirmation"]
 cols = st.columns(3)
 for i, (col, label) in enumerate(zip(cols, step_labels)):
     with col:
@@ -253,7 +253,7 @@ st.markdown("<br>", unsafe_allow_html=True)
 # ============================================
 
 if st.session_state.enrollment_step == 1:
-    st.markdown("### 📝 Step 1: Enter User Information")
+    st.markdown("###  Step 1: Enter User Information")
     
     col1, col2 = st.columns(2)
     
@@ -293,7 +293,7 @@ if st.session_state.enrollment_step == 1:
         st.markdown("""
         <div style="background: rgba(0, 245, 255, 0.05); padding: 20px; border-radius: 12px; 
                     border: 1px solid rgba(0, 245, 255, 0.2);">
-            <h4 style="color: #00f5ff; margin-bottom: 15px;">ℹ️ Enrollment Guidelines</h4>
+            <h4 style="color: #00f5ff; margin-bottom: 15px;"> Enrollment Guidelines</h4>
             <ul style="color: #8b949e; font-size: 0.85rem; line-height: 1.8;">
                 <li>Ensure good lighting conditions</li>
                 <li>Remove glasses if possible for better recognition</li>
@@ -307,7 +307,7 @@ if st.session_state.enrollment_step == 1:
         st.markdown("""
         <div style="background: rgba(0, 0, 0, 0.2); padding: 20px; border-radius: 12px; 
                     border: 1px solid #2d3748; margin-top: 20px;">
-            <h4 style="color: #00ff88; margin-bottom: 10px;">📊 System Status</h4>
+            <h4 style="color: #00ff88; margin-bottom: 10px;"> System Status</h4>
         """, unsafe_allow_html=True)
         
         try:
@@ -343,7 +343,7 @@ if st.session_state.enrollment_step == 1:
 # ============================================
 
 elif st.session_state.enrollment_step == 2:
-    st.markdown(f"### 📸 Step 2: Capture Face Images for **{st.session_state.user_info.get('name', 'User')}**")
+    st.markdown(f"###  Step 2: Capture Face Images for **{st.session_state.user_info.get('name', 'User')}**")
     
     col1, col2 = st.columns([2, 1])
     
@@ -377,7 +377,7 @@ elif st.session_state.enrollment_step == 2:
             if error:
                 st.error(f"❌ {error}")
                 # Button to retry
-                if st.button("📷 Try Again", use_container_width=True):
+                if st.button(" Try Again", use_container_width=True):
                     st.session_state.capture_key += 1
                     st.rerun()
             else:
@@ -399,7 +399,7 @@ elif st.session_state.enrollment_step == 2:
                         st.rerun()
                 
                 with btn_col2:
-                    if st.button("🔄 Retake Photo", use_container_width=True):
+                    if st.button(" Retake Photo", use_container_width=True):
                         st.session_state.capture_key += 1
                         st.rerun()
     
@@ -407,7 +407,7 @@ elif st.session_state.enrollment_step == 2:
         st.markdown("""
         <div style="background: rgba(0, 0, 0, 0.2); padding: 20px; border-radius: 12px; 
                     border: 1px solid #2d3748;">
-            <h4 style="color: #00f5ff; margin-bottom: 15px;">📷 Captured Images</h4>
+            <h4 style="color: #00f5ff; margin-bottom: 15px;"> Captured Images</h4>
         """, unsafe_allow_html=True)
         
         # Show captured images count
@@ -441,7 +441,7 @@ elif st.session_state.enrollment_step == 2:
         st.markdown("""
         <div style="background: rgba(0, 245, 255, 0.05); padding: 15px; border-radius: 8px; 
                     border: 1px solid rgba(0, 245, 255, 0.2); margin-top: 15px;">
-            <p style="color: #00f5ff; font-size: 0.8rem; margin-bottom: 10px;">💡 Tips:</p>
+            <p style="color: #00f5ff; font-size: 0.8rem; margin-bottom: 10px;"> Tips:</p>
             <ul style="color: #8b949e; font-size: 0.75rem; line-height: 1.6;">
                 <li>Capture front-facing image</li>
                 <li>Capture slight left angle</li>
@@ -453,7 +453,7 @@ elif st.session_state.enrollment_step == 2:
         
         # Clear captures button
         if num_captures > 0:
-            if st.button("🗑️ Clear All Captures", use_container_width=True):
+            if st.button(" Clear All Captures", use_container_width=True):
                 st.session_state.captured_images = []
                 st.session_state.captured_embeddings = []
                 st.rerun()
@@ -501,12 +501,12 @@ elif st.session_state.enrollment_step == 3:
         
         col1, col2 = st.columns(2)
         with col1:
-            if st.button("👤 Enroll Another User", use_container_width=True):
+            if st.button(" Enroll Another User", use_container_width=True):
                 reset_enrollment()
                 st.rerun()
         with col2:
-            if st.button("📹 Go to Live Scanner", use_container_width=True):
-                st.switch_page("pages/2_📹_Live_Scanner.py")
+            if st.button(" Go to Live Scanner", use_container_width=True):
+                st.switch_page("pages/2__Live_Scanner.py")
     
     else:
         col1, col2 = st.columns(2)
@@ -515,7 +515,7 @@ elif st.session_state.enrollment_step == 3:
             st.markdown("""
             <div style="background: rgba(0, 0, 0, 0.2); padding: 20px; border-radius: 12px; 
                         border: 1px solid #2d3748;">
-                <h4 style="color: #00f5ff; margin-bottom: 15px;">👤 User Details</h4>
+                <h4 style="color: #00f5ff; margin-bottom: 15px;"> User Details</h4>
             """, unsafe_allow_html=True)
             
             user_info = st.session_state.user_info
@@ -535,7 +535,7 @@ elif st.session_state.enrollment_step == 3:
             st.markdown("""
             <div style="background: rgba(0, 0, 0, 0.2); padding: 20px; border-radius: 12px; 
                         border: 1px solid #2d3748; margin-top: 15px;">
-                <h4 style="color: #00ff88; margin-bottom: 15px;">📷 Captured Images</h4>
+                <h4 style="color: #00ff88; margin-bottom: 15px;"> Captured Images</h4>
             """, unsafe_allow_html=True)
             
             if st.session_state.captured_images:
@@ -556,7 +556,7 @@ elif st.session_state.enrollment_step == 3:
             st.markdown("""
             <div style="background: rgba(0, 245, 255, 0.05); padding: 20px; border-radius: 12px; 
                         border: 1px solid rgba(0, 245, 255, 0.2);">
-                <h4 style="color: #00f5ff; margin-bottom: 15px;">🔐 Enrollment Summary</h4>
+                <h4 style="color: #00f5ff; margin-bottom: 15px;"> Enrollment Summary</h4>
                 <ul style="color: #8b949e; font-size: 0.9rem; line-height: 1.8;">
                     <li>Face embeddings will be stored in ChromaDB vector database</li>
                     <li>User metadata will be stored in SQLite database</li>
@@ -570,7 +570,7 @@ elif st.session_state.enrollment_step == 3:
             <div style="background: rgba(255, 136, 0, 0.1); padding: 15px; border-radius: 8px; 
                         border: 1px solid #ff8800; margin-top: 15px;">
                 <p style="color: #ff8800; font-size: 0.85rem; margin: 0;">
-                    ⚠️ Please verify all information before confirming enrollment.
+                     Please verify all information before confirming enrollment.
                     This action cannot be easily undone.
                 </p>
             </div>
@@ -587,7 +587,7 @@ elif st.session_state.enrollment_step == 3:
                 st.rerun()
         
         with col2:
-            if st.button("🗑️ Cancel Enrollment", use_container_width=True):
+            if st.button(" Cancel Enrollment", use_container_width=True):
                 reset_enrollment()
                 st.rerun()
         
@@ -621,7 +621,7 @@ elif st.session_state.enrollment_step == 3:
 with st.sidebar:
     st.markdown("""
     <div style="text-align: center; padding: 20px 0;">
-        <h2 style="color: #00f5ff; font-size: 1.2rem;">👤 ENROLLMENT</h2>
+        <h2 style="color: #00f5ff; font-size: 1.2rem;"> ENROLLMENT</h2>
     </div>
     """, unsafe_allow_html=True)
     
@@ -657,7 +657,7 @@ with st.sidebar:
     
     st.divider()
     
-    if st.button("🔄 Reset Session", use_container_width=True):
+    if st.button(" Reset Session", use_container_width=True):
         reset_enrollment()
         st.rerun()
 
