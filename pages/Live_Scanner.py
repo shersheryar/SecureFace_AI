@@ -38,7 +38,7 @@ CUSTOM_CSS = """
 <style>
     @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Orbitron:wght@400;600;700;900&display=swap');
     
-    :root {
+    :root {                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 
         --bg-primary: #0a0e17;
         --bg-secondary: #111827;
         --bg-card: #1a1f2e;
@@ -180,14 +180,12 @@ if 'liveness_captures' not in st.session_state:
 
 @st.cache_resource
 def get_face_engine():
-    """Get cached face recognition engine."""
+    """Get SHARED face recognition engine (singleton across app)."""
     try:
-        from utils.ai_engine import FaceRecognitionEngine
-        engine = FaceRecognitionEngine(model_name='buffalo_l', ctx_id=0)
-        engine.initialize()
-        return engine
+        from utils.ai_engine import get_shared_face_engine
+        return get_shared_face_engine()
     except Exception as e:
-        st.error(f"Failed to initialize face engine: {e}")
+        st.error(f"Failed to get face engine: {e}")
         return None
 
 
@@ -217,12 +215,16 @@ class SecureFaceVideoProcessor:
     """
     Video processor for real-time face recognition and liveness detection.
     Designed to work with streamlit-webrtc.
+    Uses cached/shared AI models to save memory.
     """
     
+    # Class-level shared resources (singleton pattern)
+    _shared_face_engine = None
+    _shared_liveness_detector = None
+    _shared_rppg_extractor = None
+    _class_lock = threading.Lock()
+    
     def __init__(self):
-        self.face_engine = None
-        self.liveness_detector = None
-        self.rppg_extractor = None
         self._lock = threading.Lock()
         self._initialized = False
         
@@ -237,27 +239,42 @@ class SecureFaceVideoProcessor:
         self.pulse_signal = deque(maxlen=100)
         self.pulse_bpm = None
         
-        # Don't initialize components in constructor - do lazy init
+        # Use shared resources
+        self.face_engine = None
+        self.liveness_detector = None
+        self.rppg_extractor = None
     
     def _initialize_components(self):
-        """Lazy initialize AI components on first frame."""
+        """Initialize using GLOBAL SHARED AI components to save memory."""
         if self._initialized:
             return
-            
-        try:
-            from utils.ai_engine import FaceRecognitionEngine
-            from utils.liveness import LivenessDetector, rPPGExtractor, LivenessConfig
-            
-            self.face_engine = FaceRecognitionEngine(model_name='buffalo_l', ctx_id=0)
-            self.face_engine.initialize()
-            
-            config = LivenessConfig()
-            self.liveness_detector = LivenessDetector(config)
-            self.rppg_extractor = rPPGExtractor(buffer_size=100, fps=30)
-            self._initialized = True
-            
-        except Exception as e:
-            logging.error(f"Component initialization error: {e}")
+        
+        with SecureFaceVideoProcessor._class_lock:
+            try:
+                # Use GLOBAL shared face engine (singleton across entire app)
+                if SecureFaceVideoProcessor._shared_face_engine is None:
+                    from utils.ai_engine import get_shared_face_engine
+                    SecureFaceVideoProcessor._shared_face_engine = get_shared_face_engine()
+                
+                # Use cached liveness detector
+                if SecureFaceVideoProcessor._shared_liveness_detector is None:
+                    from utils.liveness import LivenessDetector, LivenessConfig
+                    config = LivenessConfig()
+                    SecureFaceVideoProcessor._shared_liveness_detector = LivenessDetector(config)
+                
+                # Use cached rPPG extractor
+                if SecureFaceVideoProcessor._shared_rppg_extractor is None:
+                    from utils.liveness import rPPGExtractor
+                    SecureFaceVideoProcessor._shared_rppg_extractor = rPPGExtractor(buffer_size=100, fps=30)
+                
+                # Reference shared instances
+                self.face_engine = SecureFaceVideoProcessor._shared_face_engine
+                self.liveness_detector = SecureFaceVideoProcessor._shared_liveness_detector
+                self.rppg_extractor = SecureFaceVideoProcessor._shared_rppg_extractor
+                self._initialized = True
+                
+            except Exception as e:
+                logging.error(f"Component initialization error: {e}")
     
     def start_liveness(self):
         """Start liveness challenge."""
@@ -788,27 +805,18 @@ with col1:
             from streamlit_webrtc import webrtc_streamer, VideoProcessorBase, RTCConfiguration
             import av
             
-            # Simple lightweight video processor
+            # Simple lightweight video processor - uses GLOBAL SHARED face engine
             class SimpleVideoProcessor(VideoProcessorBase):
                 def __init__(self):
                     self.frame_count = 0
-                    self.face_engine = None
                     self.last_user = None
                     self.last_confidence = 0.0
-                    self._init_done = False
                 
-                def _lazy_init(self):
-                    """Initialize AI only on first frame."""
-                    if self._init_done:
-                        return
-                    try:
-                        from utils.ai_engine import FaceRecognitionEngine
-                        self.face_engine = FaceRecognitionEngine(model_name='buffalo_l', ctx_id=0)
-                        self.face_engine.initialize()
-                        self._init_done = True
-                    except Exception as e:
-                        logging.error(f"WebRTC AI init failed: {e}")
-                        self._init_done = True
+                @staticmethod
+                def get_engine():
+                    """Get GLOBAL shared face engine (singleton across entire app)."""
+                    from utils.ai_engine import get_shared_face_engine
+                    return get_shared_face_engine()
                 
                 def recv(self, frame):
                     img = frame.to_ndarray(format="bgr24")
@@ -816,11 +824,11 @@ with col1:
                     
                     # Only process every 5th frame
                     if self.frame_count % 5 == 0:
-                        self._lazy_init()
+                        engine = SimpleVideoProcessor.get_engine()
                         
-                        if self.face_engine:
+                        if engine:
                             try:
-                                detections = self.face_engine.detect_faces(img)
+                                detections = engine.detect_faces(img)
                                 if detections:
                                     det = detections[0]
                                     x1, y1, x2, y2 = [int(v) for v in det.bbox]

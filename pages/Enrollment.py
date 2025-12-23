@@ -152,14 +152,12 @@ if 'last_capture_added' not in st.session_state:
 
 @st.cache_resource
 def get_face_engine():
-    """Get cached face recognition engine."""
+    """Get SHARED face recognition engine (singleton across app)."""
     try:
-        from utils.ai_engine import FaceRecognitionEngine
-        engine = FaceRecognitionEngine(model_name='buffalo_l', ctx_id=0)
-        engine.initialize()
-        return engine
+        from utils.ai_engine import get_shared_face_engine
+        return get_shared_face_engine()
     except Exception as e:
-        st.error(f"Failed to initialize face engine: {e}")
+        st.error(f"Failed to get face engine: {e}")
         return None
 
 
@@ -381,27 +379,46 @@ elif st.session_state.enrollment_step == 2:
                     st.session_state.capture_key += 1
                     st.rerun()
             else:
+                # Check if face is already enrolled (duplicate check)
+                duplicate_user = None
+                if len(st.session_state.captured_embeddings) == 0:  # Only check on first capture
+                    try:
+                        from utils.database import verify_user
+                        existing_user_id, confidence, existing_name = verify_user(embedding, threshold=0.6)
+                        if existing_name and confidence > 0.6:
+                            duplicate_user = existing_name
+                    except Exception:
+                        pass
+                
                 # Show processed frame
                 st.image(cv2.cvtColor(annotated_frame, cv2.COLOR_BGR2RGB), 
                         caption="Face Detected", use_container_width=True)
                 
-                # Two buttons side by side
-                btn_col1, btn_col2 = st.columns(2)
-                
-                with btn_col1:
-                    if st.button("✓ Add & Take Next", use_container_width=True, type="primary"):
-                        st.session_state.captured_images.append(
-                            cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-                        )
-                        st.session_state.captured_embeddings.append(embedding)
-                        st.session_state.capture_key += 1  # Reset camera
-                        st.session_state.last_capture_added = True
-                        st.rerun()
-                
-                with btn_col2:
-                    if st.button(" Retake Photo", use_container_width=True):
+                # Show duplicate warning if face already exists
+                if duplicate_user:
+                    st.error(f"Account creation failed: This face is already registered as **{duplicate_user}**")
+                    
+                    if st.button("Try Different Face", use_container_width=True):
                         st.session_state.capture_key += 1
                         st.rerun()
+                else:
+                    # Two buttons side by side
+                    btn_col1, btn_col2 = st.columns(2)
+                    
+                    with btn_col1:
+                        if st.button("Add & Take Next", use_container_width=True, type="primary"):
+                            st.session_state.captured_images.append(
+                                cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+                            )
+                            st.session_state.captured_embeddings.append(embedding)
+                            st.session_state.capture_key += 1  # Reset camera
+                            st.session_state.last_capture_added = True
+                            st.rerun()
+                    
+                    with btn_col2:
+                        if st.button("Retake Photo", use_container_width=True):
+                            st.session_state.capture_key += 1
+                            st.rerun()
     
     with col2:
         st.markdown("""

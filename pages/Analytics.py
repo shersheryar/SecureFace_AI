@@ -621,6 +621,101 @@ with col3:
     """, unsafe_allow_html=True)
 
 # ============================================
+# User Management
+# ============================================
+
+st.divider()
+
+st.markdown("### User Management")
+
+# Initialize delete confirmation state
+if 'delete_user_id' not in st.session_state:
+    st.session_state.delete_user_id = None
+
+def delete_user_completely(user_id: str, user_name: str) -> bool:
+    """Delete user from both metadata and vector databases."""
+    try:
+        from utils.database import get_metadata_database, get_vector_database
+        
+        # Delete embeddings from vector DB
+        vector_db = get_vector_database()
+        deleted_count = vector_db.delete_user_embeddings(user_id)
+        
+        # Soft delete from metadata DB
+        metadata_db = get_metadata_database()
+        metadata_db.delete_user(user_id)
+        
+        # Clear cache to refresh user list
+        st.cache_data.clear()
+        
+        return True
+    except Exception as e:
+        st.error(f"Error deleting user: {e}")
+        return False
+
+# Get all users
+all_users = get_user_list()
+
+if all_users:
+    st.markdown(f"""
+    <div style="background: rgba(0,0,0,0.2); padding: 15px; border-radius: 12px; 
+                border: 1px solid #2d3748; margin-bottom: 15px;">
+        <p style="color: #8b949e; margin: 0;">Total Enrolled Users: <span style="color: #00f5ff; font-weight: bold;">{len(all_users)}</span></p>
+    </div>
+    """, unsafe_allow_html=True)
+    
+    # Create a table with delete buttons
+    for user in all_users:
+        user_id = user.get('user_id', 'N/A')
+        name = user.get('name', 'Unknown')
+        email = user.get('email', '-')
+        department = user.get('department', '-')
+        created = user.get('created_at', 'N/A')
+        if created and created != 'N/A':
+            created = created[:10]  # Just date
+        
+        col_info, col_action = st.columns([4, 1])
+        
+        with col_info:
+            st.markdown(f"""
+            <div style="background: rgba(0,0,0,0.2); padding: 12px 15px; border-radius: 8px; 
+                        border: 1px solid #2d3748; margin: 5px 0;">
+                <p style="color: #00f5ff; font-size: 1rem; margin: 0; font-weight: bold;">{name}</p>
+                <p style="color: #8b949e; font-size: 0.75rem; margin: 3px 0 0 0;">
+                    ID: {user_id} | Email: {email or '-'} | Dept: {department or '-'} | Added: {created}
+                </p>
+            </div>
+            """, unsafe_allow_html=True)
+        
+        with col_action:
+            # Check if this user is pending deletion confirmation
+            if st.session_state.delete_user_id == user_id:
+                col_yes, col_no = st.columns(2)
+                with col_yes:
+                    if st.button("Yes", key=f"confirm_{user_id}", type="primary"):
+                        if delete_user_completely(user_id, name):
+                            st.success(f"Deleted {name}")
+                            st.session_state.delete_user_id = None
+                            st.rerun()
+                with col_no:
+                    if st.button("No", key=f"cancel_{user_id}"):
+                        st.session_state.delete_user_id = None
+                        st.rerun()
+            else:
+                if st.button("Delete", key=f"del_{user_id}", type="secondary"):
+                    st.session_state.delete_user_id = user_id
+                    st.rerun()
+    
+    # Show confirmation message if delete is pending
+    if st.session_state.delete_user_id:
+        user_to_delete = next((u for u in all_users if u.get('user_id') == st.session_state.delete_user_id), None)
+        if user_to_delete:
+            st.warning(f"Are you sure you want to delete **{user_to_delete.get('name')}**? Click Yes to confirm.")
+
+else:
+    st.info("No users enrolled yet. Go to Enrollment to add users.")
+
+# ============================================
 # Sidebar
 # ============================================
 

@@ -388,3 +388,47 @@ def draw_face_overlay(
     return frame
 
 
+# ============================================
+# Global Singleton - Shared Face Engine
+# ============================================
+# This ensures only ONE instance of the face engine exists
+# across the entire application, saving memory.
+
+_global_face_engine = None
+_engine_lock = None
+
+def get_shared_face_engine(model_name: str = 'buffalo_l', ctx_id: int = 0) -> Optional[FaceRecognitionEngine]:
+    """
+    Get the global shared face recognition engine (singleton).
+    
+    This function ensures only one instance of FaceRecognitionEngine
+    exists in the entire application, preventing memory leaks from
+    loading the AI model multiple times.
+    
+    Args:
+        model_name: InsightFace model name
+        ctx_id: GPU context ID
+        
+    Returns:
+        Shared FaceRecognitionEngine instance or None on failure
+    """
+    global _global_face_engine, _engine_lock
+    import threading
+    
+    if _engine_lock is None:
+        _engine_lock = threading.Lock()
+    
+    if _global_face_engine is None:
+        with _engine_lock:
+            if _global_face_engine is None:
+                try:
+                    logger.info("Creating global shared face engine...")
+                    _global_face_engine = FaceRecognitionEngine(model_name=model_name, ctx_id=ctx_id)
+                    _global_face_engine.initialize()
+                    logger.info("Global face engine ready (singleton)")
+                except Exception as e:
+                    logger.error(f"Failed to create global face engine: {e}")
+                    return None
+    
+    return _global_face_engine
+
