@@ -1,0 +1,28 @@
+# SecureFace AI - Multi-Modal Biometric Access Control System
+# Core Dependencies
+
+# Web Framework
+streamlit==1.40.1
+streamlit-webrtc==0.47.9
+
+# AI & Computer Vision
+insightface==0.7.3
+opencv-python==4.10.0.84
+mediapipe==0.10.18
+onnxruntime==1.20.1
+
+# Vector Database & ORM
+chromadb==0.5.23
+sqlalchemy==2.0.36
+
+# Data Processing
+numpy==1.26.4
+pandas==2.2.3
+scipy==1.14.1
+
+# Utilities
+av==13.1.0
+Pillow==11.0.0
+python-dateutil==2.9.0
+
+

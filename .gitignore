@@ -1,0 +1,72 @@
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.cache/
+.ipynb_checkpoints/
+
+# Virtual environments (CORRECT pattern - trailing slash, no asterisk)
+.venv/
+venv/
+env/
+ENV/
+
+# Streamlit local state and secrets
+.streamlit/
+
+# Data, models, and generated artifacts
+data/
+models/
+checkpoints/
+*.db
+*.sqlite
+*.sqlite3
+*.pkl
+*.npz
+*.npy
+*.onnx
+*.bin
+*.pt
+*.h5
+*.ckpt
+
+# Media captures
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.wav
+*.mp3
+*.flac
+*.jpg
+*.jpeg
+*.png
+*.bmp
+*.gif
+
+# Logs
+*.log
+logs/
+
+# Build outputs
+dist/
+build/
+*.egg-info/
+.eggs/
+
+# IDE / editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/
+
+# Zip files
+*.zip
+
